@@ -7,12 +7,16 @@ function BoardFactory (){
     const turnEl = document.getElementById('turn-indicator')
     const statusEl = document.getElementById('status')
     const restartBtn = document.getElementById('restart-btn')
+    const promotionUi = document.getElementById('promotion-ui')
     const onMouse = {
         piece : '',
         element : undefined
     }
     let currentTurn = 'white'
     let gameOver = false
+    let lastMove = null
+    let pendingMoves = new Map()
+    let awaitingPromotion = null
      
     // create slots in array
     for (let i = 0; i < BOARDSIZE; i ++ ){
@@ -50,11 +54,13 @@ function BoardFactory (){
     function clearPiece(tile){
         const piece = getPiece(tile)
         if (piece) tile.classList.remove(`${piece.type}-${piece.color}`)
+        delete tile.dataset.moved
     }
 
-    function setPiece(tile, type, color){
+    function setPiece(tile, type, color, moved = false){
         clearPiece(tile)
         tile.classList.add(`${type}-${color}`)
+        tile.dataset.moved = moved ? 'true' : 'false'
     }
 
     function pieceClass(piece){
@@ -107,25 +113,97 @@ function BoardFactory (){
         return false
     }
 
-    const pieces = Pieces(tiles, inCheck, getPiece)
+    const pieces = Pieces(tiles, inCheck, getPiece, () => lastMove)
 
-    function simulateMove(from, to){
+    function snapshotMoved(tile){
+        return tile.dataset.moved
+    }
+
+    function restoreMoved(tile, value){
+        if (value === undefined) delete tile.dataset.moved
+        else tile.dataset.moved = value
+    }
+
+    function simulateMove(from, to, meta = {}){
         const moving = getPiece(from)
         const captured = getPiece(to)
+        const fromMoved = snapshotMoved(from)
+        const toMoved = snapshotMoved(to)
+
+        let epTile = null
+        let epPiece = null
+        let epMoved = undefined
+        if (meta.enPassant && meta.captureTile){
+            epTile = meta.captureTile
+            epPiece = getPiece(epTile)
+            epMoved = snapshotMoved(epTile)
+            clearPiece(epTile)
+        }
+
+        let rookFrom = null
+        let rookTo = null
+        let rookMovedFrom = undefined
+        let rookMovedTo = undefined
+        if (meta.castle){
+            const row = parseInt(from.id.split('-')[0], 10)
+            if (meta.castle === 'king'){
+                rookFrom = tiles[row][7]
+                rookTo = tiles[row][5]
+            } else {
+                rookFrom = tiles[row][0]
+                rookTo = tiles[row][3]
+            }
+            rookMovedFrom = snapshotMoved(rookFrom)
+            rookMovedTo = snapshotMoved(rookTo)
+            const rook = getPiece(rookFrom)
+            clearPiece(rookFrom)
+            if (rook) setPiece(rookTo, rook.type, rook.color, true)
+        }
+
         clearPiece(from)
         if (captured) clearPiece(to)
-        setPiece(to, moving.type, moving.color)
+        setPiece(to, moving.type, moving.color, true)
+
         return function undo(){
             clearPiece(to)
-            setPiece(from, moving.type, moving.color)
-            if (captured) setPiece(to, captured.type, captured.color)
+            setPiece(from, moving.type, moving.color, fromMoved === 'true')
+            restoreMoved(from, fromMoved)
+            if (captured){
+                setPiece(to, captured.type, captured.color, toMoved === 'true')
+                restoreMoved(to, toMoved)
+            } else {
+                restoreMoved(to, toMoved)
+            }
+            if (epTile && epPiece){
+                setPiece(epTile, epPiece.type, epPiece.color, epMoved === 'true')
+                restoreMoved(epTile, epMoved)
+            }
+            if (rookFrom && rookTo){
+                const rook = getPiece(rookTo)
+                clearPiece(rookTo)
+                restoreMoved(rookTo, rookMovedTo)
+                if (rook){
+                    setPiece(rookFrom, rook.type, rook.color, rookMovedFrom === 'true')
+                    restoreMoved(rookFrom, rookMovedFrom)
+                }
+            }
         }
     }
 
     function filterLegalMoves(from, candidates, color){
         const legal = []
         for (const candidate of candidates){
-            const undo = simulateMove(from, candidate.tile)
+            if (candidate.castle){
+                // cannot castle out of check; cannot pass through check
+                if (inCheck(color)) continue
+                if (candidate.through){
+                    const undoMid = simulateMove(from, candidate.through)
+                    const throughCheck = inCheck(color)
+                    undoMid()
+                    if (throughCheck) continue
+                }
+            }
+            const undo = simulateMove(from, candidate.tile, candidate)
             const leavesInCheck = inCheck(color)
             undo()
             if (!leavesInCheck) legal.push(candidate)
@@ -134,8 +212,10 @@ function BoardFactory (){
     }
 
     function showLegalMoves(tile, type, color){
+        pendingMoves.clear()
         const candidates = pieces.getMoves(type, tile, color)
         const legal = filterLegalMoves(tile, candidates, color)
+        for (const move of legal) pendingMoves.set(move.tile, move)
         pieces.paintMoves(legal)
     }
 
@@ -150,6 +230,69 @@ function BoardFactory (){
             }
         }
         return false
+    }
+
+    function needsPromotion(type, color, toTile){
+        if (type !== 'pawns') return false
+        const row = parseInt(toTile.id.split('-')[0], 10)
+        return (color === 'white' && row === 0) || (color === 'black' && row === 7)
+    }
+
+    function showPromotionUI(color){
+        if (!promotionUi) return
+        promotionUi.hidden = false
+        promotionUi.dataset.color = color
+        setStatus('Escolha a promoção')
+    }
+
+    function hidePromotionUI(){
+        if (!promotionUi) return
+        promotionUi.hidden = true
+        delete promotionUi.dataset.color
+    }
+
+    function recordLastMove(from, to, type, color){
+        const fromRow = parseInt(from.id.split('-')[0], 10)
+        const toRow = parseInt(to.id.split('-')[0], 10)
+        lastMove = {
+            from: from.id,
+            to: to.id,
+            type,
+            color,
+            doublePawn: type === 'pawns' && Math.abs(fromRow - toRow) === 2,
+        }
+    }
+
+    function applyMove(from, to, meta = {}){
+        const moving = getPiece(from)
+        if (!moving) return null
+
+        if (meta.enPassant && meta.captureTile){
+            clearPiece(meta.captureTile)
+        }
+
+        const captured = getPiece(to)
+        clearPiece(from)
+        if (captured) clearPiece(to)
+        setPiece(to, moving.type, moving.color, true)
+
+        if (meta.castle){
+            const row = parseInt(from.id.split('-')[0], 10)
+            if (meta.castle === 'king'){
+                clearPiece(tiles[row][7])
+                setPiece(tiles[row][5], 'tower', moving.color, true)
+            } else if (meta.castle === 'queen'){
+                clearPiece(tiles[row][0])
+                setPiece(tiles[row][3], 'tower', moving.color, true)
+            }
+        }
+
+        recordLastMove(from, to, moving.type, moving.color)
+
+        if (needsPromotion(moving.type, moving.color, to)){
+            return { promoted: false, tile: to, color: moving.color }
+        }
+        return { promoted: true }
     }
 
     function afterValidMove(){
@@ -176,29 +319,47 @@ function BoardFactory (){
         }
     }
 
+    function completePromotion(type){
+        if (!awaitingPromotion) return
+        const { tile, color } = awaitingPromotion
+        setPiece(tile, type, color, true)
+        if (lastMove) lastMove.type = type
+        awaitingPromotion = null
+        hidePromotionUI()
+        afterValidMove()
+    }
+
     function verifyPosMove(){
         // kept for call-site compatibility; check/status handled in afterValidMove
         disableOthersSelected()
     }
 
+    function finishMove(from, to, meta){
+        const result = applyMove(from, to, meta)
+        onMouse.piece = ''
+        onMouse.element = undefined
+        pendingMoves.clear()
+        disableOthersSelected()
+        verifyPosMove()
+
+        if (result && result.promoted === false){
+            awaitingPromotion = { tile: result.tile, color: result.color }
+            showPromotionUI(result.color)
+            return
+        }
+        afterValidMove()
+    }
+
     function _onClick(event){
-        if (gameOver) return
+        if (gameOver || awaitingPromotion) return
 
         const tile = event.target
         const classes = tile.className.split(' ')
 
-        //attack
-        if (classes.includes('attack')){ //mover para capturar a peça
-            const captured = getPiece(tile)
-            const pieceNameColor = onMouse.piece
-            onMouse.element.classList.remove(onMouse.piece)
-            if (captured) clearPiece(tile)
-            tile.classList.add(pieceNameColor)
-            onMouse.piece = ''
-            onMouse.element = undefined
-            disableOthersSelected()
-            verifyPosMove()
-            afterValidMove()
+        //attack (incl. en passant)
+        if (classes.includes('attack')){
+            const meta = pendingMoves.get(tile) || {}
+            finishMove(onMouse.element, tile, meta)
             return
         }
 
@@ -208,6 +369,7 @@ function BoardFactory (){
                 tile.classList.remove('selected')
                 onMouse.piece = '';
                 onMouse.element = undefined;
+                pendingMoves.clear()
                 disableOthersSelected()
             }else{
                 if (pieceOnTile.color !== currentTurn) return
@@ -219,15 +381,9 @@ function BoardFactory (){
             }
         }else{
             if (onMouse.piece != '' && onMouse.element){    //movendo para uma casa sem captura
-                if (classes.includes('move')){              //pode mover para la
-                    onMouse.element.classList.remove(onMouse.piece)
-                    tile.classList.add(onMouse.piece)
-                    onMouse.piece = ''
-                    onMouse.element = undefined
-                    disableOthersSelected()
-
-                    verifyPosMove()
-                    afterValidMove()
+                if (classes.includes('move')){              //pode mover para la (incl. roque)
+                    const meta = pendingMoves.get(tile) || {}
+                    finishMove(onMouse.element, tile, meta)
                 }
             }
         }
@@ -257,22 +413,22 @@ function BoardFactory (){
     // getAtribute
 
     function createHorse(position, color='white'){
-        setPiece(tiles[position[0]][position[1]], 'horse', color)
+        setPiece(tiles[position[0]][position[1]], 'horse', color, false)
     }
     function createTower(position, color='white'){
-        setPiece(tiles[position[0]][position[1]], 'tower', color)
+        setPiece(tiles[position[0]][position[1]], 'tower', color, false)
     }
     function createBishop(position, color='white'){
-        setPiece(tiles[position[0]][position[1]], 'bishop', color)
+        setPiece(tiles[position[0]][position[1]], 'bishop', color, false)
     }
     function createKing(position, color='white'){
-        setPiece(tiles[position[0]][position[1]], 'king', color)
+        setPiece(tiles[position[0]][position[1]], 'king', color, false)
     }
     function createQueen(position, color='white'){
-        setPiece(tiles[position[0]][position[1]], 'queen', color)
+        setPiece(tiles[position[0]][position[1]], 'queen', color, false)
     }
     function createPawns(position, color='white'){
-        setPiece(tiles[position[0]][position[1]], 'pawns', color)
+        setPiece(tiles[position[0]][position[1]], 'pawns', color, false)
     }
 
     function clearBoard(){
@@ -285,6 +441,10 @@ function BoardFactory (){
         }
         onMouse.piece = ''
         onMouse.element = undefined
+        pendingMoves.clear()
+        awaitingPromotion = null
+        hidePromotionUI()
+        lastMove = null
     }
 
     function createBoard(){
@@ -323,11 +483,20 @@ function BoardFactory (){
         createBoard()
         currentTurn = 'white'
         gameOver = false
+        lastMove = null
         updateTurnUI()
         setStatus('Partida reiniciada')
     }
 
     if (restartBtn) restartBtn.addEventListener('click', restartGame)
+
+    if (promotionUi){
+        promotionUi.addEventListener('click', (event) => {
+            const btn = event.target.closest('[data-piece]')
+            if (!btn || !awaitingPromotion) return
+            completePromotion(btn.dataset.piece)
+        })
+    }
     
     //debug
     createBoard()

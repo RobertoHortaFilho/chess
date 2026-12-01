@@ -128,18 +128,18 @@ flowchart TD
 
 ---
 
-## Fase 4 — Movimentos especiais
+## Fase 4 — Movimentos especiais ✅
 
 **Pré-requisito:** Fase 3 completa.  
-**Aceite da fase:** promoção, roque e en passant nos casos padrão.
+**Aceite da fase:** promoção, roque e en passant nos casos padrão. — **validado**
 
-| ID | Task | Depende de | Paralelo | Arquivos |
-|----|------|------------|----------|----------|
-| T4.1 | `data-moved` (ou equivalente) ao criar / mover peças | Fase 3 | — | `Board.js` |
-| T4.2 | Registrar `lastMove` após cada lance (incl. `doublePawn`) | T4.1 | — | `Board.js` |
-| T4.3 | Promoção de peão (UI simples; default rainha ok) | T4.2 | **P4** | `Board.js`, `index.html`, `style.css` |
-| T4.4 | Roque (rei/torre sem moved, casas livres, não atravessar xeque) | T4.1, T3.2 | **P4** | `Board.js`, `pieces.js` |
-| T4.5 | En passant via `lastMove` | T4.2 | **P4** | `Board.js`, `pieces.js` |
+| ID | Task | Depende de | Paralelo | Arquivos | Status |
+|----|------|------------|----------|----------|--------|
+| T4.1 | `data-moved` (ou equivalente) ao criar / mover peças | Fase 3 | — | `Board.js` | ✅ |
+| T4.2 | Registrar `lastMove` após cada lance (incl. `doublePawn`) | T4.1 | — | `Board.js` | ✅ |
+| T4.3 | Promoção de peão (UI simples; default rainha ok) | T4.2 | **P4** | `Board.js`, `index.html`, `style.css` | ✅ |
+| T4.4 | Roque (rei/torre sem moved, casas livres, não atravessar xeque) | T4.1, T3.2 | **P4** | `Board.js`, `pieces.js` | ✅ |
+| T4.5 | En passant via `lastMove` | T4.2 | **P4** | `Board.js`, `pieces.js` | ✅ |
 
 **Paralelização:** T4.3, T4.4 e T4.5 juntas (**P4**) depois de T4.1/T4.2 (T4.4 só precisa de T4.1 + `inCheck`; T4.3/T4.5 precisam de T4.2).
 
