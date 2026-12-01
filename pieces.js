@@ -1,29 +1,28 @@
-function Pieces(boardTiles, inCheck){
+function Pieces(boardTiles, inCheck, getPiece){
     const tiles = boardTiles
     const BOARDSIZE = 8
 
+    function resolvePiece(tile){
+        if (typeof getPiece === 'function') return getPiece(tile)
+        for (const cls of tile.classList){
+            const match = cls.match(/^(horse|tower|bishop|king|queen|pawns)-(white|black)$/)
+            if (match) return { type: match[1], color: match[2] }
+        }
+        return null
+    }
 
     function cleanTile(tile){
-        const classes = tile.className.split(' ')
-        if (classes.length > 1){
-            return false
-        }
-
-        return true
+        return !resolvePiece(tile)
     }
     function attackerTile(tile, color = 'white'){
-        const classes = tile.className.split(' ')
-        if (classes.length > 1 && classes[1] != 'move'){
-            const pieceColor = classes[1].split('-')
-            if (color != pieceColor[1]){
-                if (pieceColor[0] == 'king'){
-                    inCheck()
-                    return false
-                }
-                return true
-            }
+        const piece = resolvePiece(tile)
+        if (!piece) return false
+        if (piece.color === color) return false
+        if (piece.type === 'king'){
+            inCheck()
+            return false
         }
-        return false
+        return true
     }
 
     function horseMove(tile, color = 'white'){

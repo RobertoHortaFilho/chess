@@ -94,17 +94,17 @@ flowchart TD
 
 ---
 
-## Fase 2 — Turnos + UI mínima
+## Fase 2 — Turnos + UI mínima ✅
 
 **Pré-requisito:** Fase 1 completa.  
-**Aceite da fase:** só a cor da vez move; reinício restaura posição e turno.
+**Aceite da fase:** só a cor da vez move; reinício restaura posição e turno. — **validado**
 
-| ID | Task | Depende de | Paralelo | Arquivos |
-|----|------|------------|----------|----------|
-| T2.1 | Helpers `getPiece` / `setPiece` / `clearPiece` (não depender de `classes[1]`) | Fase 1 | — | `Board.js` (e uso em `pieces.js` se preciso) |
-| T2.2 | `currentTurn`; seleção só da cor da vez; alternar após lance válido | T2.1 | — | `Board.js` |
-| T2.3 | UI: indicador de turno + botão Reiniciar (limpa board, `createBoard`, reset turno) | T2.2 | **P2** | `index.html`, `style.css`, `Board.js` |
-| T2.4 | Área de status (texto simples) | T2.2 | **P2** | `index.html`, `style.css`, `Board.js` |
+| ID | Task | Depende de | Paralelo | Arquivos | Status |
+|----|------|------------|----------|----------|--------|
+| T2.1 | Helpers `getPiece` / `setPiece` / `clearPiece` (não depender de `classes[1]`) | Fase 1 | — | `Board.js` (e uso em `pieces.js` se preciso) | ✅ |
+| T2.2 | `currentTurn`; seleção só da cor da vez; alternar após lance válido | T2.1 | — | `Board.js` | ✅ |
+| T2.3 | UI: indicador de turno + botão Reiniciar (limpa board, `createBoard`, reset turno) | T2.2 | **P2** | `index.html`, `style.css`, `Board.js` | ✅ |
+| T2.4 | Área de status (texto simples) | T2.2 | **P2** | `index.html`, `style.css`, `Board.js` | ✅ |
 
 **Paralelização:** T2.3 e T2.4 juntas (**P2**) após T2.2. T2.1 → T2.2 são sequenciais.
 
