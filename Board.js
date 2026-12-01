@@ -34,7 +34,7 @@ function BoardFactory (){
     }
 
     function inCheck(){
-        console.log('alguem ficou em cheque nisso')
+        // stub — Fase 3
     }
 
     const pieces = Pieces(tiles, inCheck)
@@ -45,22 +45,21 @@ function BoardFactory (){
     }
 
 
-    function _onClick(){
+    function _onClick(event){
         const tile = event.target
         const classes = tile.className.split(' ')
-        console.log(classes)
 
         //attack
         if (classes.includes('attack')){ //mover para capturar a peça
-            const pieceColor = classes[1]
+            const capturedPiece = classes.find((c) => c.includes('-') && c !== 'slot')
+            const pieceNameColor = onMouse.piece
             onMouse.element.classList.remove(onMouse.piece)
-            tile.classList.remove(pieceColor)
-            disableOthersSelected()
-            tile.classList.add(onMouse.piece)
+            if (capturedPiece) tile.classList.remove(capturedPiece)
+            tile.classList.add(pieceNameColor)
             onMouse.piece = ''
             onMouse.element = undefined
-            
-            //console.log('peça removida no attack eh:', pieceColor)
+            disableOthersSelected()
+            verifyPosMove(tile, pieceNameColor)
             return
         }
 
@@ -93,9 +92,6 @@ function BoardFactory (){
                 }
             }
         }
-        
-        //console.log(onMouse)
-        //console.log(document.getElementsByClassName('move'))
     }
 
     function disableOthersSelected(){
@@ -181,7 +177,6 @@ function BoardFactory (){
         createTower,
         createBishop,
         createKing,
-        createQueen,
         createQueen,
         createPawns,
     }
