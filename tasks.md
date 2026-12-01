@@ -76,19 +76,19 @@ flowchart TD
 
 ---
 
-## Fase 1 — Correções
+## Fase 1 — Correções ✅
 
-**Aceite da fase:** 6 peças movem/capturam sem erro nas bordas; rainha preta ataca certo.
+**Aceite da fase:** 6 peças movem/capturam sem erro nas bordas; rainha preta ataca certo. — **validado**
 
-| ID | Task | Depende de | Paralelo | Arquivos |
-|----|------|------------|----------|----------|
-| T1.1 | Corrigir `queen` para passar `color` a `bishopMove` / `towerMove` | — | **P1** | `pieces.js` |
-| T1.2 | Corrigir bounds e diagonais do peão | — | **P1** | `pieces.js` |
-| T1.3 | `_onClick(event)` com parâmetro explícito | — | **P1** | `Board.js` |
-| T1.4 | Unificar pós-movimento: captura também passa por `verifyPosMove` (ou equivalente) | T1.3 | **P1b** | `Board.js` |
-| T1.5 | Remover `createQueen` duplicado no return | — | **P1** | `Board.js` |
-| T1.6 | Corrigir path `horse-white` (`./src//white/` → `./src/white/`) | — | **P1** | `style.css` |
-| T1.7 | Remover / reduzir `console.log` de debug | — | **P1** | `Board.js`, `pieces.js` |
+| ID | Task | Depende de | Paralelo | Arquivos | Status |
+|----|------|------------|----------|----------|--------|
+| T1.1 | Corrigir `queen` para passar `color` a `bishopMove` / `towerMove` | — | **P1** | `pieces.js` | ✅ |
+| T1.2 | Corrigir bounds e diagonais do peão | — | **P1** | `pieces.js` | ✅ |
+| T1.3 | `_onClick(event)` com parâmetro explícito | — | **P1** | `Board.js` | ✅ |
+| T1.4 | Unificar pós-movimento: captura também passa por `verifyPosMove` (ou equivalente) | T1.3 | **P1b** | `Board.js` | ✅ |
+| T1.5 | Remover `createQueen` duplicado no return | — | **P1** | `Board.js` | ✅ |
+| T1.6 | Corrigir path `horse-white` (`./src//white/` → `./src/white/`) | — | **P1** | `style.css` | ✅ |
+| T1.7 | Remover / reduzir `console.log` de debug | — | **P1** | `Board.js`, `pieces.js` | ✅ |
 
 **Paralelização:** T1.1, T1.2, T1.3, T1.5, T1.6, T1.7 em paralelo (**P1**). T1.4 depois de T1.3 (**P1b**), ainda na mesma fase.
 

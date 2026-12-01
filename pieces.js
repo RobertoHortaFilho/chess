@@ -92,21 +92,28 @@ function Pieces(boardTiles, inCheck){
         const pos = pawns.id.split('-')
         const x = parseInt(pos[0])
         const y = parseInt(pos[1])
-        if ((x - 1 < 0 && color == 'white') || (x+1 > BOARDSIZE && color == 'black')) return;
-        console.log('color', color)
+        if ((color == 'white' && x - 1 < 0) || (color == 'black' && x + 1 >= BOARDSIZE)) return;
         let move
         if (color == 'white' ) {
             move = tiles[x-1][y]
-            const atk1 = tiles[x-1][y+1];
-            const atk2 = tiles[x-1][y-1];
-            if (attackerTile(atk1, color)) {atk1.classList.add('attack');}
-            if (attackerTile(atk2, color)) {atk2.classList.add('attack');}
+            if (y + 1 < BOARDSIZE) {
+                const atk1 = tiles[x-1][y+1];
+                if (attackerTile(atk1, color)) {atk1.classList.add('attack');}
+            }
+            if (y - 1 >= 0) {
+                const atk2 = tiles[x-1][y-1];
+                if (attackerTile(atk2, color)) {atk2.classList.add('attack');}
+            }
         }else{
             move = tiles[x+1][y]
-            const atk1 = tiles[x+1][y+1];
-            const atk2 = tiles[x+1][y-1];
-            if (attackerTile(atk1, color)) {atk1.classList.add('attack');}
-            if (attackerTile(atk2, color)) {atk2.classList.add('attack');}
+            if (y + 1 < BOARDSIZE) {
+                const atk1 = tiles[x+1][y+1];
+                if (attackerTile(atk1, color)) {atk1.classList.add('attack');}
+            }
+            if (y - 1 >= 0) {
+                const atk2 = tiles[x+1][y-1];
+                if (attackerTile(atk2, color)) {atk2.classList.add('attack');}
+            }
         }
         if (cleanTile(move)) {move.classList.add('move');}else{return}
 
@@ -287,7 +294,7 @@ function Pieces(boardTiles, inCheck){
         tower : towerMove,
         king : kingMove,
         pawns : pawnsMove,
-        queen : (tile, color = 'white') =>{bishopMove(tile, color = 'white'); towerMove(tile, color = 'white')}
+        queen : (tile, color = 'white') => { bishopMove(tile, color); towerMove(tile, color) }
     }
 
     return pieceMovement
