@@ -110,19 +110,19 @@ flowchart TD
 
 ---
 
-## Fase 3 — Regras de cheque
+## Fase 3 — Regras de cheque ✅
 
 **Pré-requisito:** Fase 2 completa.  
-**Aceite da fase:** sem suicídio do rei; xeque / mate / afogamento na UI.
+**Aceite da fase:** sem suicídio do rei; xeque / mate / afogamento na UI. — **validado**
 
-| ID | Task | Depende de | Paralelo | Arquivos |
-|----|------|------------|----------|----------|
-| T3.1 | Separar “gerar casas” de “pintar `.move`/`.attack`” (modo query sem side effect) | Fase 2 | — | `pieces.js` |
-| T3.2 | `inCheck(color)` real (rei sob ataque adversário) | T3.1 | — | `Board.js`, `pieces.js` |
-| T3.3 | Filtrar lances que deixam o próprio rei em cheque (simular → testar → desfazer) | T3.2 | — | `Board.js`, `pieces.js` |
-| T3.4 | Após lance: se adversário em cheque, status “Xeque” | T3.3, T2.4 | **P3** | `Board.js` |
-| T3.5 | Sem lances legais: xeque-mate ou afogamento | T3.3 | **P3** | `Board.js` |
-| T3.6 | Bloquear input quando partida acabou (exceto Reiniciar) | T3.5 | — | `Board.js` |
+| ID | Task | Depende de | Paralelo | Arquivos | Status |
+|----|------|------------|----------|----------|--------|
+| T3.1 | Separar “gerar casas” de “pintar `.move`/`.attack`” (modo query sem side effect) | Fase 2 | — | `pieces.js` | ✅ |
+| T3.2 | `inCheck(color)` real (rei sob ataque adversário) | T3.1 | — | `Board.js`, `pieces.js` | ✅ |
+| T3.3 | Filtrar lances que deixam o próprio rei em cheque (simular → testar → desfazer) | T3.2 | — | `Board.js`, `pieces.js` | ✅ |
+| T3.4 | Após lance: se adversário em cheque, status “Xeque” | T3.3, T2.4 | **P3** | `Board.js` | ✅ |
+| T3.5 | Sem lances legais: xeque-mate ou afogamento | T3.3 | **P3** | `Board.js` | ✅ |
+| T3.6 | Bloquear input quando partida acabou (exceto Reiniciar) | T3.5 | — | `Board.js` | ✅ |
 
 **Paralelização:** T3.4 e T3.5 juntas (**P3**) após T3.3. Cadeia T3.1 → T3.2 → T3.3 é sequencial e crítica.
 

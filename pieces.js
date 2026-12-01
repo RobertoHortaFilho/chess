@@ -14,290 +14,181 @@ function Pieces(boardTiles, inCheck, getPiece){
     function cleanTile(tile){
         return !resolvePiece(tile)
     }
-    function attackerTile(tile, color = 'white'){
+
+    /** Enemy piece (incl. king) — used for attack generation without side effects. */
+    function isEnemy(tile, color = 'white'){
         const piece = resolvePiece(tile)
         if (!piece) return false
-        if (piece.color === color) return false
-        if (piece.type === 'king'){
-            inCheck()
-            return false
-        }
-        return true
+        return piece.color !== color
     }
 
-    function horseMove(tile, color = 'white'){
-        const horse = tile
-        const pos = horse.id.split('-')
+    function pushMove(results, tile){
+        results.push({ tile, kind: 'move' })
+    }
+
+    function pushAttack(results, tile){
+        results.push({ tile, kind: 'attack' })
+    }
+
+    function paintMoves(results){
+        for (const { tile, kind } of results){
+            tile.classList.add(kind)
+        }
+    }
+
+    function horseMoves(tile, color = 'white'){
+        const results = []
+        const pos = tile.id.split('-')
         const x = parseInt(pos[0])
         const y = parseInt(pos[1])
-        
-        //right
-        if (y + 2 < BOARDSIZE){
-            if (x + 1 < BOARDSIZE){
-                const move = tiles[x+1][y+2]
-                if (cleanTile(move)) move.classList.add("move");
-                else if (attackerTile(move, color )) move.classList.add('attack');
-            }
-            if (x - 1 >= 0){
-                const move = tiles[x-1][y+2]
-                if (cleanTile(move)) move.classList.add("move");
-                else if (attackerTile(move, color)) move.classList.add('attack');
-            }
+        const offsets = [
+            [1, 2], [-1, 2], [1, -2], [-1, -2],
+            [2, 1], [2, -1], [-2, 1], [-2, -1],
+        ]
+        for (const [dx, dy] of offsets){
+            const nx = x + dx
+            const ny = y + dy
+            if (nx < 0 || nx >= BOARDSIZE || ny < 0 || ny >= BOARDSIZE) continue
+            const target = tiles[nx][ny]
+            if (cleanTile(target)) pushMove(results, target)
+            else if (isEnemy(target, color)) pushAttack(results, target)
         }
-        //left
-        if (y - 2 >= 0){
-            if (x + 1 < BOARDSIZE){
-                const move = tiles[x+1][y-2]
-                if (cleanTile(move)) move.classList.add("move");
-                else if (attackerTile(move, color )) move.classList.add('attack');
-            }
-            if (x - 1 >= 0){
-                const move = tiles[x-1][y-2]
-                if (cleanTile(move)) move.classList.add("move");
-                else if (attackerTile(move, color )) move.classList.add('attack');
-            }
-        }
-        //top
-        if (x - 2 >= 0){
-            if (y + 1 < BOARDSIZE){
-                const move = tiles[x-2][y+1]
-                if (cleanTile(move)) move.classList.add("move");
-                else if (attackerTile(move, color )) move.classList.add('attack');
-            }
-            if (y - 1 >= 0){
-                const move = tiles[x-2][y-1]
-                if (cleanTile(move)) move.classList.add("move");
-                else if (attackerTile(move, color )) move.classList.add('attack');
-            }
-        }
-        //botton
-        if (x + 2 < BOARDSIZE){
-            if (y + 1 < BOARDSIZE){
-                const move = tiles[x+2][y+1]
-                if (cleanTile(move)) move.classList.add("move");
-                else if (attackerTile(move, color )) move.classList.add('attack');
-            }
-            if (y - 1 >= 0){
-                const move = tiles[x+2][y-1]
-                if (cleanTile(move)) move.classList.add("move");
-                else if (attackerTile(move, color )) move.classList.add('attack');
-            }
-        }
-
+        return results
     }
 
-    function pawnsMove(tile, color = 'white'){
-        const pawns = tile
-        const pos = pawns.id.split('-')
+    function pawnsMoves(tile, color = 'white'){
+        const results = []
+        const pos = tile.id.split('-')
         const x = parseInt(pos[0])
         const y = parseInt(pos[1])
-        if ((color == 'white' && x - 1 < 0) || (color == 'black' && x + 1 >= BOARDSIZE)) return;
-        let move
-        if (color == 'white' ) {
-            move = tiles[x-1][y]
-            if (y + 1 < BOARDSIZE) {
-                const atk1 = tiles[x-1][y+1];
-                if (attackerTile(atk1, color)) {atk1.classList.add('attack');}
-            }
-            if (y - 1 >= 0) {
-                const atk2 = tiles[x-1][y-1];
-                if (attackerTile(atk2, color)) {atk2.classList.add('attack');}
-            }
-        }else{
-            move = tiles[x+1][y]
-            if (y + 1 < BOARDSIZE) {
-                const atk1 = tiles[x+1][y+1];
-                if (attackerTile(atk1, color)) {atk1.classList.add('attack');}
-            }
-            if (y - 1 >= 0) {
-                const atk2 = tiles[x+1][y-1];
-                if (attackerTile(atk2, color)) {atk2.classList.add('attack');}
-            }
-        }
-        if (cleanTile(move)) {move.classList.add('move');}else{return}
+        if ((color === 'white' && x - 1 < 0) || (color === 'black' && x + 1 >= BOARDSIZE)) return results
 
-        //first move
-        if ( x == 6 && color == 'white'){
-            const doubleMove = tiles[x-2][y]
-            if (cleanTile(doubleMove)) {
-                doubleMove.classList.add('move')
-            }
-        }else if ( x == 1 && color == 'black'){
-            const doubleMove = tiles[x+2][y]
-            if (cleanTile(doubleMove)){
-                doubleMove.classList.add('move')
-            }
-        }
-    }
-
-    function kingMove(tile, color = 'white'){
-        const king = tile
-        const pos = king.id.split('-')
-        let x = parseInt(pos[0])
-        let y = parseInt(pos[1])
-        let move
-
-        //diagonals
-
-        if (x+1 < BOARDSIZE && y+1 <BOARDSIZE){
-            move = tiles[x + 1][y + 1]
-            if (cleanTile(move)) move.classList.add('move');
-            else if (attackerTile(move, color )) move.classList.add('attack'); 
-        }
-
-        if ( x-1 >= 0 && y-1 >= 0){    
-            move = tiles[x - 1][y - 1]
-            if (cleanTile(move)) move.classList.add('move');
-            else if (attackerTile(move, color )) move.classList.add('attack');
-        }
-
-        if ( x+1 < BOARDSIZE && y-1 >= 0){
-            move = tiles[x + 1][y - 1]
-            if (cleanTile(move)) move.classList.add('move');
-            else if (attackerTile(move, color )) move.classList.add('attack');
-        }
-
-        if ( x-1 >= 0 && y+1 < BOARDSIZE){
-            move = tiles[x - 1][y + 1]
-            if (cleanTile(move)) move.classList.add('move');
-            else if (attackerTile(move, color )) move.classList.add('attack');
-        }
-
-        //across
-        if ( x-1 >= 0){
-            move = tiles[x - 1][y]
-            if (cleanTile(move)) move.classList.add('move');
-            else if (attackerTile(move, color )) move.classList.add('attack');
-        }
-
-        if ( x+1 < BOARDSIZE){
-            move = tiles[x + 1][y]
-            if (cleanTile(move)) move.classList.add('move');
-            else if (attackerTile(move, color )) move.classList.add('attack'); 
-        }
+        const dir = color === 'white' ? -1 : 1
+        const forward = tiles[x + dir][y]
 
         if (y + 1 < BOARDSIZE){
-            move = tiles[x][y + 1]
-            if (cleanTile(move)) move.classList.add('move');
-            else if (attackerTile(move, color )) move.classList.add('attack');
+            const atk = tiles[x + dir][y + 1]
+            if (isEnemy(atk, color)) pushAttack(results, atk)
         }
-
         if (y - 1 >= 0){
-            move = tiles[x][y - 1]
-            if (cleanTile(move)) move.classList.add('move');
-            else if (attackerTile(move, color )) move.classList.add('attack');
+            const atk = tiles[x + dir][y - 1]
+            if (isEnemy(atk, color)) pushAttack(results, atk)
         }
+
+        if (!cleanTile(forward)) return results
+        pushMove(results, forward)
+
+        if (color === 'white' && x === 6){
+            const doubleMove = tiles[x - 2][y]
+            if (cleanTile(doubleMove)) pushMove(results, doubleMove)
+        } else if (color === 'black' && x === 1){
+            const doubleMove = tiles[x + 2][y]
+            if (cleanTile(doubleMove)) pushMove(results, doubleMove)
+        }
+        return results
     }
 
-    function bishopMove(tile, color = 'white'){
-        const bishop = tile
-        const pos = bishop.id.split('-')
-        //right botton
-        let x = parseInt(pos[0]) + 1
-        let y = parseInt(pos[1]) + 1
-        while (x < BOARDSIZE && y < BOARDSIZE){
-            let move = tiles[x][y]
-            if (!cleanTile(move)) {
-                if (attackerTile(move, color )) move.classList.add('attack');
-                break;}
-            move.classList.add('move');
-            x++;
-            y++;
+    function kingMoves(tile, color = 'white'){
+        const results = []
+        const pos = tile.id.split('-')
+        const x = parseInt(pos[0])
+        const y = parseInt(pos[1])
+        for (let dx = -1; dx <= 1; dx++){
+            for (let dy = -1; dy <= 1; dy++){
+                if (dx === 0 && dy === 0) continue
+                const nx = x + dx
+                const ny = y + dy
+                if (nx < 0 || nx >= BOARDSIZE || ny < 0 || ny >= BOARDSIZE) continue
+                const target = tiles[nx][ny]
+                if (cleanTile(target)) pushMove(results, target)
+                else if (isEnemy(target, color)) pushAttack(results, target)
+            }
         }
-        //left top
-        x = parseInt(pos[0]) - 1
-        y = parseInt(pos[1]) - 1
-        while (x >= 0 && y >= 0){
-            let move = tiles[x][y]
-            if (!cleanTile(move)) {
-                if (attackerTile(move, color )) move.classList.add('attack');
-                break;}
-            move.classList.add('move');
-            x--;
-            y--;
-        }
-        //right top
-        x = parseInt(pos[0]) - 1
-        y = parseInt(pos[1]) + 1
-        while (x >= 0 && y < BOARDSIZE){
-            let move = tiles[x][y]
-            if (!cleanTile(move)) {
-                if (attackerTile(move, color )) move.classList.add('attack');
-                break;}
-            move.classList.add('move');
-            x--;
-            y++;
-        }
-        //left botton
-        x = parseInt(pos[0]) + 1
-        y = parseInt(pos[1]) - 1
-        while (x < BOARDSIZE && y >= 0){
-            let move = tiles[x][y]
-            if (!cleanTile(move)) {
-                if (attackerTile(move, color )) move.classList.add('attack');
-                break;}
-            move.classList.add('move');
-            x++;
-            y--;
-        }
-        
+        return results
     }
 
-    function towerMove(tile, color = 'white'){
-        const tower = tile
-        const pos = tower.id.split('-')
-        
-        //x = linhas
-        //y = colunas
-        let x = parseInt(pos[0]) + 1
-
-        for (let i = x; i < BOARDSIZE ; i++){
-            let move = tiles[i][pos[1]];
-            if (!cleanTile(move)) {
-                if (attackerTile(move, color )) move.classList.add('attack');
-                break;}
-            move.classList.add('move');
+    function bishopMoves(tile, color = 'white'){
+        const results = []
+        const pos = tile.id.split('-')
+        const startX = parseInt(pos[0])
+        const startY = parseInt(pos[1])
+        const dirs = [[1, 1], [-1, -1], [-1, 1], [1, -1]]
+        for (const [dx, dy] of dirs){
+            let x = startX + dx
+            let y = startY + dy
+            while (x >= 0 && x < BOARDSIZE && y >= 0 && y < BOARDSIZE){
+                const target = tiles[x][y]
+                if (!cleanTile(target)){
+                    if (isEnemy(target, color)) pushAttack(results, target)
+                    break
+                }
+                pushMove(results, target)
+                x += dx
+                y += dy
+            }
         }
-
-        x = parseInt(pos[0]) - 1
-        for (let i = x; i >= 0 ; i--){
-            let move = tiles[i][pos[1]];
-            if (!cleanTile(move)) {
-                if (attackerTile(move, color )) move.classList.add('attack');
-                break;}
-            move.classList.add('move');
-        }
-
-
-        let y = parseInt(pos[1]) - 1
-        for (let i = y; i >= 0; i--){
-           let move = tiles[pos[0]][i];
-           if (!cleanTile(move)) {
-            if (attackerTile(move, color )) move.classList.add('attack');
-            break;}
-           move.classList.add('move')
-        }
-        y = parseInt(pos[1]) + 1
-        for (let i = y; i < BOARDSIZE; i++){
-           let move = tiles[pos[0]][i];
-           if (!cleanTile(move)) {
-            if (attackerTile(move, color )) move.classList.add('attack');
-            break;}
-           move.classList.add('move')
-        }
+        return results
     }
 
+    function towerMoves(tile, color = 'white'){
+        const results = []
+        const pos = tile.id.split('-')
+        const startX = parseInt(pos[0])
+        const startY = parseInt(pos[1])
+        const dirs = [[1, 0], [-1, 0], [0, -1], [0, 1]]
+        for (const [dx, dy] of dirs){
+            let x = startX + dx
+            let y = startY + dy
+            while (x >= 0 && x < BOARDSIZE && y >= 0 && y < BOARDSIZE){
+                const target = tiles[x][y]
+                if (!cleanTile(target)){
+                    if (isEnemy(target, color)) pushAttack(results, target)
+                    break
+                }
+                pushMove(results, target)
+                x += dx
+                y += dy
+            }
+        }
+        return results
+    }
+
+    function queenMoves(tile, color = 'white'){
+        return bishopMoves(tile, color).concat(towerMoves(tile, color))
+    }
+
+    const generators = {
+        horse: horseMoves,
+        bishop: bishopMoves,
+        tower: towerMoves,
+        king: kingMoves,
+        pawns: pawnsMoves,
+        queen: queenMoves,
+    }
+
+    function getMoves(type, tile, color = 'white'){
+        const gen = generators[type]
+        if (!gen) return []
+        return gen(tile, color)
+    }
+
+    function highlight(type, tile, color = 'white'){
+        paintMoves(getMoves(type, tile, color))
+    }
+
+    // Public map keeps paint-by-default API for Board selection path
     const pieceMovement = {
-        horse : horseMove,
-        bishop : bishopMove,
-        tower : towerMove,
-        king : kingMove,
-        pawns : pawnsMove,
-        queen : (tile, color = 'white') => { bishopMove(tile, color); towerMove(tile, color) }
+        horse: (tile, color) => highlight('horse', tile, color),
+        bishop: (tile, color) => highlight('bishop', tile, color),
+        tower: (tile, color) => highlight('tower', tile, color),
+        king: (tile, color) => highlight('king', tile, color),
+        pawns: (tile, color) => highlight('pawns', tile, color),
+        queen: (tile, color) => highlight('queen', tile, color),
+        getMoves,
+        paintMoves,
     }
 
     return pieceMovement
-
 }
 
 
