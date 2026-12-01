@@ -4,10 +4,14 @@ function BoardFactory (){
     const tiles = []
     const BOARDSIZE = 8
     const board = document.querySelector(".board")
+    const turnEl = document.getElementById('turn-indicator')
+    const statusEl = document.getElementById('status')
+    const restartBtn = document.getElementById('restart-btn')
     const onMouse = {
         piece : '',
         element : undefined
     }
+    let currentTurn = 'white'
      
     // create slots in array
     for (let i = 0; i < BOARDSIZE; i ++ ){
@@ -33,17 +37,57 @@ function BoardFactory (){
         }
     }
 
+    function getPiece(tile){
+        if (!tile) return null
+        for (const cls of tile.classList){
+            const match = cls.match(/^(horse|tower|bishop|king|queen|pawns)-(white|black)$/)
+            if (match) return { type: match[1], color: match[2] }
+        }
+        return null
+    }
+
+    function clearPiece(tile){
+        const piece = getPiece(tile)
+        if (piece) tile.classList.remove(`${piece.type}-${piece.color}`)
+    }
+
+    function setPiece(tile, type, color){
+        clearPiece(tile)
+        tile.classList.add(`${type}-${color}`)
+    }
+
+    function pieceClass(piece){
+        return `${piece.type}-${piece.color}`
+    }
+
+    function turnLabel(color){
+        return color === 'white' ? 'Brancas' : 'Pretas'
+    }
+
+    function updateTurnUI(){
+        if (turnEl) turnEl.textContent = `Vez: ${turnLabel(currentTurn)}`
+    }
+
+    function setStatus(message){
+        if (statusEl) statusEl.textContent = message || ''
+    }
+
     function inCheck(){
         // stub — Fase 3
     }
 
-    const pieces = Pieces(tiles, inCheck)
+    const pieces = Pieces(tiles, inCheck, getPiece)
 
     function verifyPosMove(tile, pieceName){
         pieces[pieceName.split('-')[0]](tile, pieceName.split('-')[1])
         disableOthersSelected()
     }
 
+    function afterValidMove(){
+        currentTurn = currentTurn === 'white' ? 'black' : 'white'
+        updateTurnUI()
+        setStatus(`Lance das ${turnLabel(currentTurn)}`)
+    }
 
     function _onClick(event){
         const tile = event.target
@@ -51,32 +95,33 @@ function BoardFactory (){
 
         //attack
         if (classes.includes('attack')){ //mover para capturar a peça
-            const capturedPiece = classes.find((c) => c.includes('-') && c !== 'slot')
+            const captured = getPiece(tile)
             const pieceNameColor = onMouse.piece
             onMouse.element.classList.remove(onMouse.piece)
-            if (capturedPiece) tile.classList.remove(capturedPiece)
+            if (captured) clearPiece(tile)
             tile.classList.add(pieceNameColor)
             onMouse.piece = ''
             onMouse.element = undefined
             disableOthersSelected()
             verifyPosMove(tile, pieceNameColor)
+            afterValidMove()
             return
         }
 
-        if (classes.length > 1 && classes[1] != 'move'){ //selecionar uma peça
+        const pieceOnTile = getPiece(tile)
+        if (pieceOnTile){ //selecionar uma peça
             if (classes.includes('selected')){
                 tile.classList.remove('selected')
                 onMouse.piece = '';
                 onMouse.element = undefined;
                 disableOthersSelected()
             }else{
-                onMouse.piece = classes[1]
+                if (pieceOnTile.color !== currentTurn) return
+                onMouse.piece = pieceClass(pieceOnTile)
                 onMouse.element = tile
                 disableOthersSelected()
                 tile.classList.add('selected')
-                const color = onMouse.piece.split('-')[1]
-                pieces[onMouse.piece.split('-')[0]](tile, color) //executa os possiveis movimentos da peça selecionada 
-                
+                pieces[pieceOnTile.type](tile, pieceOnTile.color)
             }
         }else{
             if (onMouse.piece != '' && onMouse.element){    //movendo para uma casa sem captura
@@ -89,6 +134,7 @@ function BoardFactory (){
                     disableOthersSelected()
 
                     verifyPosMove(tile, pieceNameColor)
+                    afterValidMove()
                 }
             }
         }
@@ -118,22 +164,34 @@ function BoardFactory (){
     // getAtribute
 
     function createHorse(position, color='white'){
-        tiles[position[0]][position[1]].classList.add(`horse-${color}`)
+        setPiece(tiles[position[0]][position[1]], 'horse', color)
     }
     function createTower(position, color='white'){
-        tiles[position[0]][position[1]].classList.add(`tower-${color}`)
+        setPiece(tiles[position[0]][position[1]], 'tower', color)
     }
     function createBishop(position, color='white'){
-        tiles[position[0]][position[1]].classList.add(`bishop-${color}`)
+        setPiece(tiles[position[0]][position[1]], 'bishop', color)
     }
     function createKing(position, color='white'){
-        tiles[position[0]][position[1]].classList.add(`king-${color}`)
+        setPiece(tiles[position[0]][position[1]], 'king', color)
     }
     function createQueen(position, color='white'){
-        tiles[position[0]][position[1]].classList.add(`queen-${color}`)
+        setPiece(tiles[position[0]][position[1]], 'queen', color)
     }
     function createPawns(position, color='white'){
-        tiles[position[0]][position[1]].classList.add(`pawns-${color}`)
+        setPiece(tiles[position[0]][position[1]], 'pawns', color)
+    }
+
+    function clearBoard(){
+        for (let i = 0; i < BOARDSIZE; i++){
+            for (let j = 0; j < BOARDSIZE; j++){
+                const tile = tiles[i][j]
+                clearPiece(tile)
+                tile.classList.remove('selected', 'move', 'attack')
+            }
+        }
+        onMouse.piece = ''
+        onMouse.element = undefined
     }
 
     function createBoard(){
@@ -166,19 +224,36 @@ function BoardFactory (){
         createQueen([0,3],'black')
 
     }
+
+    function restartGame(){
+        clearBoard()
+        createBoard()
+        currentTurn = 'white'
+        updateTurnUI()
+        setStatus('Partida reiniciada')
+    }
+
+    if (restartBtn) restartBtn.addEventListener('click', restartGame)
     
     //debug
     createBoard()
+    updateTurnUI()
+    setStatus(`Lance das ${turnLabel(currentTurn)}`)
     window.createBoard = createBoard
+    window.restartGame = restartGame
     
     return {
         tiles,
+        getPiece,
+        setPiece,
+        clearPiece,
         createHorse,
         createTower,
         createBishop,
         createKing,
         createQueen,
         createPawns,
+        restartGame,
     }
 }
 
