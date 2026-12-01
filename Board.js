@@ -12,6 +12,7 @@ function BoardFactory (){
         element : undefined
     }
     let currentTurn = 'white'
+    let gameOver = false
      
     // create slots in array
     for (let i = 0; i < BOARDSIZE; i ++ ){
@@ -64,6 +65,10 @@ function BoardFactory (){
         return color === 'white' ? 'Brancas' : 'Pretas'
     }
 
+    function opponentColor(color){
+        return color === 'white' ? 'black' : 'white'
+    }
+
     function updateTurnUI(){
         if (turnEl) turnEl.textContent = `Vez: ${turnLabel(currentTurn)}`
     }
@@ -72,24 +77,113 @@ function BoardFactory (){
         if (statusEl) statusEl.textContent = message || ''
     }
 
-    function inCheck(){
-        // stub — Fase 3
+    function findKing(color){
+        for (let i = 0; i < BOARDSIZE; i++){
+            for (let j = 0; j < BOARDSIZE; j++){
+                const piece = getPiece(tiles[i][j])
+                if (piece && piece.type === 'king' && piece.color === color){
+                    return tiles[i][j]
+                }
+            }
+        }
+        return null
+    }
+
+    function inCheck(color){
+        const kingTile = findKing(color)
+        if (!kingTile) return false
+        const enemy = opponentColor(color)
+        for (let i = 0; i < BOARDSIZE; i++){
+            for (let j = 0; j < BOARDSIZE; j++){
+                const tile = tiles[i][j]
+                const piece = getPiece(tile)
+                if (!piece || piece.color !== enemy) continue
+                const moves = pieces.getMoves(piece.type, tile, piece.color)
+                for (const { tile: target, kind } of moves){
+                    if (kind === 'attack' && target === kingTile) return true
+                }
+            }
+        }
+        return false
     }
 
     const pieces = Pieces(tiles, inCheck, getPiece)
 
-    function verifyPosMove(tile, pieceName){
-        pieces[pieceName.split('-')[0]](tile, pieceName.split('-')[1])
-        disableOthersSelected()
+    function simulateMove(from, to){
+        const moving = getPiece(from)
+        const captured = getPiece(to)
+        clearPiece(from)
+        if (captured) clearPiece(to)
+        setPiece(to, moving.type, moving.color)
+        return function undo(){
+            clearPiece(to)
+            setPiece(from, moving.type, moving.color)
+            if (captured) setPiece(to, captured.type, captured.color)
+        }
+    }
+
+    function filterLegalMoves(from, candidates, color){
+        const legal = []
+        for (const candidate of candidates){
+            const undo = simulateMove(from, candidate.tile)
+            const leavesInCheck = inCheck(color)
+            undo()
+            if (!leavesInCheck) legal.push(candidate)
+        }
+        return legal
+    }
+
+    function showLegalMoves(tile, type, color){
+        const candidates = pieces.getMoves(type, tile, color)
+        const legal = filterLegalMoves(tile, candidates, color)
+        pieces.paintMoves(legal)
+    }
+
+    function hasLegalMoves(color){
+        for (let i = 0; i < BOARDSIZE; i++){
+            for (let j = 0; j < BOARDSIZE; j++){
+                const tile = tiles[i][j]
+                const piece = getPiece(tile)
+                if (!piece || piece.color !== color) continue
+                const candidates = pieces.getMoves(piece.type, tile, piece.color)
+                if (filterLegalMoves(tile, candidates, color).length > 0) return true
+            }
+        }
+        return false
     }
 
     function afterValidMove(){
-        currentTurn = currentTurn === 'white' ? 'black' : 'white'
+        currentTurn = opponentColor(currentTurn)
         updateTurnUI()
-        setStatus(`Lance das ${turnLabel(currentTurn)}`)
+
+        const checked = inCheck(currentTurn)
+        const canMove = hasLegalMoves(currentTurn)
+
+        if (!canMove){
+            gameOver = true
+            if (checked){
+                setStatus(`Xeque-mate — ${turnLabel(opponentColor(currentTurn))} vencem`)
+            } else {
+                setStatus('Afogamento — empate')
+            }
+            return
+        }
+
+        if (checked){
+            setStatus('Xeque')
+        } else {
+            setStatus(`Lance das ${turnLabel(currentTurn)}`)
+        }
+    }
+
+    function verifyPosMove(){
+        // kept for call-site compatibility; check/status handled in afterValidMove
+        disableOthersSelected()
     }
 
     function _onClick(event){
+        if (gameOver) return
+
         const tile = event.target
         const classes = tile.className.split(' ')
 
@@ -103,7 +197,7 @@ function BoardFactory (){
             onMouse.piece = ''
             onMouse.element = undefined
             disableOthersSelected()
-            verifyPosMove(tile, pieceNameColor)
+            verifyPosMove()
             afterValidMove()
             return
         }
@@ -121,19 +215,18 @@ function BoardFactory (){
                 onMouse.element = tile
                 disableOthersSelected()
                 tile.classList.add('selected')
-                pieces[pieceOnTile.type](tile, pieceOnTile.color)
+                showLegalMoves(tile, pieceOnTile.type, pieceOnTile.color)
             }
         }else{
             if (onMouse.piece != '' && onMouse.element){    //movendo para uma casa sem captura
                 if (classes.includes('move')){              //pode mover para la
                     onMouse.element.classList.remove(onMouse.piece)
                     tile.classList.add(onMouse.piece)
-                    const pieceNameColor = onMouse.piece
                     onMouse.piece = ''
                     onMouse.element = undefined
                     disableOthersSelected()
 
-                    verifyPosMove(tile, pieceNameColor)
+                    verifyPosMove()
                     afterValidMove()
                 }
             }
@@ -229,6 +322,7 @@ function BoardFactory (){
         clearBoard()
         createBoard()
         currentTurn = 'white'
+        gameOver = false
         updateTurnUI()
         setStatus('Partida reiniciada')
     }
@@ -254,6 +348,8 @@ function BoardFactory (){
         createQueen,
         createPawns,
         restartGame,
+        inCheck,
+        hasLegalMoves,
     }
 }
 
