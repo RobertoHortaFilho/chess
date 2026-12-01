@@ -145,16 +145,16 @@ flowchart TD
 
 ---
 
-## Fase 5 — Deploy GitHub Pages
+## Fase 5 — Deploy GitHub Pages ✅
 
 **Pré-requisito:** Fases 1–4 (MVP jogável).  
-**Aceite da fase:** URL Pages abre e permite partida completa.
+**Aceite da fase:** URL Pages abre e permite partida completa. — **validado**
 
-| ID | Task | Depende de | Paralelo | Arquivos |
-|----|------|------------|----------|----------|
-| T5.1 | Ativar Pages: `main` / root | Fase 4 | **P5** | (GitHub Settings — fora do repo) |
-| T5.2 | Atualizar `README.md` (descrição, link Pages, como servir local) | Fase 4 | **P5** | `README.md` |
-| T5.3 | Smoke: paths relativos e partida no URL do Pages | T5.1, T5.2 | — | — |
+| ID | Task | Depende de | Paralelo | Arquivos | Status |
+|----|------|------------|----------|----------|--------|
+| T5.1 | Ativar Pages: `main` / root | Fase 4 | **P5** | (GitHub Settings — fora do repo) | ✅ |
+| T5.2 | Atualizar `README.md` (descrição, link Pages, como servir local) | Fase 4 | **P5** | `README.md` | ✅ |
+| T5.3 | Smoke: paths relativos e partida no URL do Pages | T5.1, T5.2 | — | — | ✅ |
 
 **Paralelização:** T5.1 e T5.2 juntas (**P5**); T5.3 por último.
 
