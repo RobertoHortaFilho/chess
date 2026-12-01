@@ -43,6 +43,37 @@ main{
     font-size: .95rem;
     color: #4a4158;
 }
+.promotion-ui{
+    margin-top: .55em;
+    padding: .5em .65em;
+    border: 1px solid #4a3f66;
+    background: #efe6da;
+}
+.promotion-ui[hidden]{
+    display: none !important;
+}
+.promotion-label{
+    margin: 0 0 .4em;
+    font-size: .95rem;
+    font-weight: 700;
+}
+.promotion-choices{
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4em;
+}
+.promotion-choices button{
+    appearance: none;
+    border: 1px solid #4a3f66;
+    background: #746A9C;
+    color: #f7f2ea;
+    padding: .3em .7em;
+    font: inherit;
+    cursor: pointer;
+}
+.promotion-choices button:hover{
+    background: #5f5680;
+}
 .board{
     margin: .4em auto 0 auto;
     width: 560px;

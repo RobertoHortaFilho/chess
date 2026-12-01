@@ -1,4 +1,4 @@
-function Pieces(boardTiles, inCheck, getPiece){
+function Pieces(boardTiles, inCheck, getPiece, getLastMove){
     const tiles = boardTiles
     const BOARDSIZE = 8
 
@@ -22,12 +22,12 @@ function Pieces(boardTiles, inCheck, getPiece){
         return piece.color !== color
     }
 
-    function pushMove(results, tile){
-        results.push({ tile, kind: 'move' })
+    function pushMove(results, tile, extra = {}){
+        results.push({ tile, kind: 'move', ...extra })
     }
 
-    function pushAttack(results, tile){
-        results.push({ tile, kind: 'attack' })
+    function pushAttack(results, tile, extra = {}){
+        results.push({ tile, kind: 'attack', ...extra })
     }
 
     function paintMoves(results){
@@ -75,6 +75,21 @@ function Pieces(boardTiles, inCheck, getPiece){
             if (isEnemy(atk, color)) pushAttack(results, atk)
         }
 
+        // En passant: last move was opponent double pawn step beside us
+        const last = typeof getLastMove === 'function' ? getLastMove() : null
+        if (last && last.doublePawn && last.color !== color){
+            const [lx, ly] = String(last.to).split('-').map(Number)
+            if (x === lx && Math.abs(y - ly) === 1){
+                const epTile = tiles[x + dir][ly]
+                if (epTile && cleanTile(epTile)){
+                    pushAttack(results, epTile, {
+                        enPassant: true,
+                        captureTile: tiles[lx][ly],
+                    })
+                }
+            }
+        }
+
         if (!cleanTile(forward)) return results
         pushMove(results, forward)
 
@@ -104,6 +119,38 @@ function Pieces(boardTiles, inCheck, getPiece){
                 else if (isEnemy(target, color)) pushAttack(results, target)
             }
         }
+
+        // Castling — king/rook unmoved, path clear; check safety filtered in Board
+        // (do not call inCheck here — inCheck uses getMoves and would recurse)
+        if (tile.dataset.moved !== 'true' && y === 4){
+            const rookKing = tiles[x][7]
+            const rookKingPiece = resolvePiece(rookKing)
+            if (
+                rookKingPiece &&
+                rookKingPiece.type === 'tower' &&
+                rookKingPiece.color === color &&
+                rookKing.dataset.moved !== 'true' &&
+                cleanTile(tiles[x][5]) &&
+                cleanTile(tiles[x][6])
+            ){
+                pushMove(results, tiles[x][6], { castle: 'king', through: tiles[x][5] })
+            }
+
+            const rookQueen = tiles[x][0]
+            const rookQueenPiece = resolvePiece(rookQueen)
+            if (
+                rookQueenPiece &&
+                rookQueenPiece.type === 'tower' &&
+                rookQueenPiece.color === color &&
+                rookQueen.dataset.moved !== 'true' &&
+                cleanTile(tiles[x][1]) &&
+                cleanTile(tiles[x][2]) &&
+                cleanTile(tiles[x][3])
+            ){
+                pushMove(results, tiles[x][2], { castle: 'queen', through: tiles[x][3] })
+            }
+        }
+
         return results
     }
 
